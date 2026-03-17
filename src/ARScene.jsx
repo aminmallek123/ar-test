@@ -16,6 +16,7 @@ export default function ARScene() {
   const modelRef = useRef(null);
   const sceneRef = useRef(null);
   const [autoRotate, setAutoRotate] = useState(false);
+  const [arSessionActive, setArSessionActive] = useState(false);
 
   useEffect(() => {
     // Charger le produit depuis les données
@@ -37,6 +38,15 @@ export default function ARScene() {
     // Attendre que A-Frame soit chargé
     if (window.AFRAME && modelRef.current) {
       sceneRef.current = document.querySelector('a-scene');
+      
+      // Émettre un événement pour indiquer que la scène AR est prête
+      if (sceneRef.current) {
+        sceneRef.current.addEventListener('loaded', () => {
+          setArSessionActive(true);
+          console.log('✓ Scène AR initialisée et prête');
+        });
+      }
+      
       // Initialiser les gestes tactiles
       initGestureHandler(modelRef.current);
     }
@@ -137,29 +147,60 @@ export default function ARScene() {
 
   return (
     <div className="ar-scene-container">
-      <a-scene
-        embedded
-        arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: color; matrixCodeType: 3x3;"
-        renderer="antialias: true; alpha: true; precision: mediump;"
-      >
-        {/* Caméra */}
-        <a-entity camera></a-entity>
+      {/* Container pour la scène AR */}
+      <div className="ar-viewport">
+        <a-scene
+          ref={sceneRef}
+          embedded
+          arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono; maxDetectionRate: 30; canvasWidth: 1280; canvasHeight: 960; warmupTolerance: 5;"
+          renderer="antialias: true; alpha: true; precision: mediump; pixelRatio: 1; preserveDrawingBuffer: true; logarithmicDepthBuffer: true;"
+          vr-mode-ui="enabled: false"
+          id="ar-scene"
+          style={{
+            width: '100%',
+            height: '100%',
+            position: 'absolute',
+            top: 0,
+            left: 0
+          }}
+        >
+          {/* Caméra positionnée correctement */}
+          <a-entity camera position="0 0 0" look-controls></a-entity>
 
-        {/* Lumière ambiante */}
-        <a-light type="ambient" color="#fff" intensity="1"></a-light>
-        <a-light type="directional" color="#fff" intensity="1" position="5 5 5"></a-light>
+          {/* Lumière ambiante pour ne pas avoir d'ombres trop dures */}
+          <a-light type="ambient" color="#ffffff" intensity="1"></a-light>
+          
+          {/* Lumière directionnelle depuis le haut */}
+          <a-light 
+            type="directional" 
+            color="#ffffff" 
+            intensity="0.7" 
+            position="10 10 10"
+          ></a-light>
 
-        {/* Modèle 3D */}
-        <a-entity
-          ref={modelRef}
-          gltf-model={modelUrl}
-          scale="1 1 1"
-          position="0 0 0"
-          rotation="0 0 0"
-          onload={handleModelLoad}
-          onerror={handleModelError}
-        ></a-entity>
-      </a-scene>
+          {/* Plan au sol (invisible mais servant de référence) */}
+          <a-plane
+            position="0 0 0"
+            rotation="-90 0 0"
+            width="10"
+            height="10"
+            material="transparent: true; opacity: 0"
+            id="ground"
+          ></a-plane>
+
+          {/* Le modèle 3D directement dans la scène */}
+          <a-entity
+            ref={modelRef}
+            gltf-model={modelUrl}
+            scale="1 1 1"
+            position="0 0 -1.5"
+            rotation="0 0 0"
+            class="interactive-model"
+            onload={handleModelLoad}
+            onerror={handleModelError}
+          ></a-entity>
+        </a-scene>
+      </div>
 
       {/* Header */}
       <div className="ar-header">
@@ -188,7 +229,12 @@ export default function ARScene() {
 
       {/* Instructions */}
       <div className="ar-instructions">
-        <p>👆 Touchez et déplacez pour positionner | Pinch pour zoomer</p>
+        <p>🎯 Orientez votre appareil | 👆 Touchez pour interagir</p>
+      </div>
+      
+      {/* Tip message */}
+      <div className="marker-info">
+        <p>💡 Point the camera forward to see the 3D object on the table</p>
       </div>
     </div>
   );
