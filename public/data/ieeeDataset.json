@@ -1,0 +1,88 @@
+[
+  {
+    "intent": "presentation_ieee_sb",
+    "patterns": [
+      "Qu'est-ce que l'IEEE SB ISIMS ?",
+      "Présentez votre branche étudiante IEEE",
+      "Qui êtes-vous ?"
+    ],
+    "responses": [
+      "L'IEEE SB ISIMS est la branche étudiante de l'IEEE à l'ISIMS, dédiée à promouvoir les technologies et l'innovation via des projets, compétitions et événements.",
+      "Nous sommes un groupe d'étudiants passionnés par l'ingénierie et l'IEEE, organisant des ateliers et conférences."
+    ],
+    "metadata": {
+      "source": "Site web IEEE SB ISIMS",
+      "langue": "fr",
+      "version": "1.0",
+      "date": "2024-06-01"
+    }
+  },
+  {
+    "intent": "adhesion_ieee",
+    "patterns": [
+      "Comment adhérer à l'IEEE ?",
+      "Devenir membre IEEE SB ISIMS",
+      "Coût d'adhésion"
+    ],
+    "responses": [
+      "Pour adhérer : 1) Remplissez le formulaire en ligne sur [lien], 2) Payez la cotisation (10€/an pour étudiants).",
+      "Envoyez un email à ieee.sb@isims.edu avec votre nom et spécialité pour recevoir le guide d'adhésion."
+    ],
+    "metadata": {
+      "source": "Procédure d'adhésion 2024",
+      "langue": "fr",
+      "version": "1.0"
+    }
+  },
+  {
+    "intent": "evenements_futurs",
+    "patterns": [
+      "Quels événements prévoyez-vous ?",
+      "Prochain atelier IEEE",
+      "Calendrier des activités"
+    ],
+    "responses": [
+      "Événements à venir : Hackathon IoT (15 juin), Conférence sur l'IA (20 juillet). Voir [lien].",
+      "Rejoignez notre groupe Telegram pour les annonces : @IEEE_SB_ISIMS."
+    ],
+    "metadata": {
+      "source": "Calendrier IEEE SB 2024",
+      "langue": "fr",
+      "version": "1.0"
+    }
+  },
+  {
+    "intent": "projets_en_cours",
+    "patterns": [
+      "Sur quels projets travaillez-vous ?",
+      "Projets IEEE SB ISIMS",
+      "Comment contribuer à un projet ?"
+    ],
+    "responses": [
+      "Projets actuels : Robotique ROS, Smart Campus. Contactez project@ieee.sb.isims.edu pour participer !",
+      "Nous cherchons des contributeurs en dev, design ou gestion. Postulez via notre site."
+    ],
+    "metadata": {
+      "source": "Portfolio projets 2024",
+      "langue": "fr",
+      "version": "1.0"
+    }
+  },
+  {
+    "intent": "contact_urgence",
+    "patterns": [
+      "Contactez le président IEEE SB",
+      "Urgence : problème technique",
+      "Email officiel"
+    ],
+    "responses": [
+      "Pour les urgences : contactez president@ieee.sb.isims.edu ou appelez le +216 XX XXX XXX.",
+      "Écrivez à contact@ieee.sb.isims.edu pour une réponse sous 24h."
+    ],
+    "metadata": {
+      "source": "Contacts officiels",
+      "langue": "fr",
+      "version": "1.0"
+    }
+  }
+]
