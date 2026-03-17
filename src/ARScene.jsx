@@ -13,10 +13,10 @@ export default function ARScene() {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showInfo, setShowInfo] = useState(false);
+  const [arReady, setArReady] = useState(false);
   const modelRef = useRef(null);
   const sceneRef = useRef(null);
-  const [autoRotate, setAutoRotate] = useState(false);
-  const [arSessionActive, setArSessionActive] = useState(false);
+  const markerRef = useRef(null);
 
   useEffect(() => {
     // Charger le produit depuis les données
@@ -26,86 +26,62 @@ export default function ARScene() {
     }
     setLoading(false);
 
-    // Delay pour laisser A-Frame initialiser
+    // Initialiser AR.js après le chargement
     const timer = setTimeout(() => {
-      loadARScene();
-    }, 500);
+      initializeAR();
+    }, 800);
 
     return () => clearTimeout(timer);
   }, [productId]);
 
-  const loadARScene = () => {
-    // Attendre que A-Frame soit chargé
-    if (window.AFRAME && modelRef.current) {
-      sceneRef.current = document.querySelector('a-scene');
+  const initializeAR = () => {
+    if (window.AFRAME && sceneRef.current) {
+      console.log('✓ AR.js est prêt');
+      setArReady(true);
       
-      // Émettre un événement pour indiquer que la scène AR est prête
-      if (sceneRef.current) {
-        sceneRef.current.addEventListener('loaded', () => {
-          setArSessionActive(true);
-          console.log('✓ Scène AR initialisée et prête');
-        });
+      // Optimiser le canvas pour les opérations de lecture fréquentes
+      const canvas = sceneRef.current.querySelector('canvas');
+      if (canvas && canvas.getContext) {
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
       }
       
       // Initialiser les gestes tactiles
-      initGestureHandler(modelRef.current);
+      if (modelRef.current) {
+        initGestureHandler(modelRef.current);
+      }
     }
   };
 
   const handleRotate = () => {
-    setAutoRotate(!autoRotate);
-    if (!autoRotate && modelRef.current) {
-      startRotation();
-    } else if (modelRef.current) {
-      // Supprimer l'animation de rotation
-      const animations = modelRef.current.querySelectorAll('a-animation');
-      animations.forEach((anim) => anim.remove());
-    }
-  };
-
-  const startRotation = () => {
     if (modelRef.current) {
-      const animation = document.createElement('a-animation');
-      animation.setAttribute('attribute', 'rotation');
-      animation.setAttribute('from', '0 0 0');
-      animation.setAttribute('to', '0 360 0');
-      animation.setAttribute('dur', '3000');
-      animation.setAttribute('repeat', 'indefinite');
-      animation.setAttribute('easing', 'linear');
-      modelRef.current.appendChild(animation);
+      const currentRotation = modelRef.current.getAttribute('rotation');
+      const newRotation = {
+        x: currentRotation.x,
+        y: (currentRotation.y + 45) % 360,
+        z: currentRotation.z
+      };
+      modelRef.current.setAttribute('rotation', newRotation);
     }
   };
 
   const handleZoom = (scale) => {
     if (modelRef.current) {
       const currentScale = modelRef.current.getAttribute('scale');
-      if (currentScale) {
-        const [x, y, z] = currentScale.split(' ').map(Number);
-        const newScale = `${x * scale} ${y * scale} ${z * scale}`;
-        modelRef.current.setAttribute('scale', newScale);
-      }
+      const newScale = {
+        x: Math.max(0.1, Math.min(3, currentScale.x * scale)),
+        y: Math.max(0.1, Math.min(3, currentScale.y * scale)),
+        z: Math.max(0.1, Math.min(3, currentScale.z * scale))
+      };
+      modelRef.current.setAttribute('scale', newScale);
     }
   };
 
   const handleReset = () => {
     if (modelRef.current) {
-      resetModel(modelRef.current);
-      // Supprimer les animations de rotation
-      const animations = modelRef.current.querySelectorAll('a-animation');
-      animations.forEach((anim) => anim.remove());
-      setAutoRotate(false);
+      modelRef.current.setAttribute('scale', { x: 1, y: 1, z: 1 });
+      modelRef.current.setAttribute('rotation', { x: 0, y: 0, z: 0 });
+      modelRef.current.setAttribute('position', { x: 0, y: 0, z: 0 });
     }
-  };
-
-  const handleModelLoad = (event) => {
-    console.log('✓ Modèle 3D chargé avec succès:', product?.name);
-    console.log('URL du modèle:', modelUrl);
-  };
-
-  const handleModelError = (event) => {
-    console.error('✗ Erreur lors du chargement du modèle 3D');
-    console.error('URL tentée:', modelUrl);
-    console.error('Erreur:', event);
   };
 
   const handleBackClick = () => {
@@ -147,60 +123,42 @@ export default function ARScene() {
 
   return (
     <div className="ar-scene-container">
-      {/* Container pour la scène AR */}
-      <div className="ar-viewport">
-        <a-scene
-          ref={sceneRef}
-          embedded
-          arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono; maxDetectionRate: 30; canvasWidth: 1280; canvasHeight: 960; warmupTolerance: 5;"
-          renderer="antialias: true; alpha: true; precision: mediump; pixelRatio: 1; preserveDrawingBuffer: true; logarithmicDepthBuffer: true;"
-          vr-mode-ui="enabled: false"
-          id="ar-scene"
-          style={{
-            width: '100%',
-            height: '100%',
-            position: 'absolute',
-            top: 0,
-            left: 0
-          }}
+      {/* Scène AR avec détection de code-barres/QR */}
+      <a-scene
+        ref={sceneRef}
+        embedded
+        arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono;"
+        renderer="antialias: true; alpha: true; precision: mediump; logarithmicDepthBuffer: true; powerPreference: high-performance;"
+        vr-mode-ui="enabled: false"
+        id="ar-scene"
+      >
+        {/* Marqueur basé sur code-barres (QR code) */}
+        <a-marker
+          ref={markerRef}
+          type="barcode"
+          value={productId}
+          emitevents="true"
+          cursor="fuse: true; fuseTimeout: 500"
         >
-          {/* Caméra positionnée correctement */}
-          <a-entity camera position="0 0 0" look-controls></a-entity>
-
-          {/* Lumière ambiante pour ne pas avoir d'ombres trop dures */}
+          {/* Lumière locale au marqueur */}
           <a-light type="ambient" color="#ffffff" intensity="1"></a-light>
-          
-          {/* Lumière directionnelle depuis le haut */}
-          <a-light 
-            type="directional" 
-            color="#ffffff" 
-            intensity="0.7" 
-            position="10 10 10"
-          ></a-light>
+          <a-light type="directional" color="#ffffff" intensity="0.8" position="5 10 5"></a-light>
 
-          {/* Plan au sol (invisible mais servant de référence) */}
-          <a-plane
-            position="0 0 0"
-            rotation="-90 0 0"
-            width="10"
-            height="10"
-            material="transparent: true; opacity: 0"
-            id="ground"
-          ></a-plane>
-
-          {/* Le modèle 3D directement dans la scène */}
+          {/* Modèle 3D placé sur le marqueur */}
           <a-entity
             ref={modelRef}
             gltf-model={modelUrl}
             scale="1 1 1"
-            position="0 0 -1.5"
+            position="0 0 0"
             rotation="0 0 0"
-            class="interactive-model"
-            onload={handleModelLoad}
-            onerror={handleModelError}
+            shadow="cast: true; receive: true"
+            class="interactive-product"
           ></a-entity>
-        </a-scene>
-      </div>
+        </a-marker>
+
+        {/* Caméra AR */}
+        <a-entity camera></a-entity>
+      </a-scene>
 
       {/* Header */}
       <div className="ar-header">
@@ -229,13 +187,15 @@ export default function ARScene() {
 
       {/* Instructions */}
       <div className="ar-instructions">
-        <p>🎯 Orientez votre appareil | 👆 Touchez pour interagir</p>
+        <p>📱 Pointez vers le marqueur QR | 👆 Touchez pour interagir</p>
       </div>
-      
-      {/* Tip message */}
-      <div className="marker-info">
-        <p>💡 Point the camera forward to see the 3D object on the table</p>
-      </div>
+
+      {/* Status AR */}
+      {!arReady && (
+        <div className="ar-status">
+          <p>⏳ Initialisation en cours...</p>
+        </div>
+      )}
     </div>
   );
 }
